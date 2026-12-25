@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU programming course</title>
+<meta name="claude:search" content="A self-paced course in GPU programming and HPC: PyTorch, CPU performance, CUDA C++, custom operators and multi-GPU training. Read lessons, copy tested code, tick off exercises and keep notes per stage. Includes interactive demos of cache misses, CUDA thread indexing and parallel speedup. Cobalt and white, like an engineering datasheet; a study roadmap or tutorial site.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&family=Space+Grotesk:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eceffa);--soft:light-dark(#4a5064,#a9b1ca);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#c5cdea,#303a5e);--blue:#1240e0;--link:light-dark(#1240e0,#8fa8ff);--hot:light-dark(#d9361a,#ff7559);--fill:light-dark(#1240e0,#5f80ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,4vw,32px)}h2{font-size:clamp(32px,5vw,46px)}h3{font-size:22px;margin-top:40px}
+p,li,dd{max-width:68ch}p{margin:12px 0}a{color:var(--link)}
+.wrap{max-width:1160px;margin:auto;padding-inline:max(4vw,16px)}
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding-block:18px}
+#prog{display:flex;gap:12px;align-items:center;font-size:14px}
+progress{appearance:none;width:150px;height:8px;border:0;background:#ffffff40}progress::-webkit-progress-bar{background:#ffffff40}progress::-webkit-progress-value{background:#fff}progress::-moz-progress-bar{background:#fff}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.ctl label{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+nav a{flex:none;padding:12px 10px;min-height:46px;color:var(--soft);text-decoration:none;font-size:15px;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--fill)}
+main{padding-block:36px 64px}
+section.off{display:none}
+.lead{font-size:18px;color:var(--soft)}
+.demo{background:var(--zone);padding:clamp(16px,3vw,28px);margin:24px 0}
+.demo h3{margin:0 0 8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,4vw,48px);margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:400px}
+.grid i{aspect-ratio:1;background:var(--bg);border:1px solid var(--line)}
+.grid i.hit{background:var(--fill)}.grid i.miss{background:var(--hot)}.grid i.held{outline:2px solid var(--ink);outline-offset:-2px}
+.big{font:600 clamp(24px,5vw,38px)/1.1 "Space Grotesk",sans-serif}
+.key{font-size:14px;color:var(--soft)}.key b{display:inline-block;width:12px;height:12px;margin-right:5px}.key span{margin-right:16px;white-space:nowrap}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+button,select{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;background:var(--fill);color:light-dark(#fff,#0a0d18);border:0;cursor:pointer}
+select{font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+input[type=range]{accent-color:var(--fill);min-height:44px;width:min(260px,100%)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.path{list-style:none;padding:0;margin:20px 0}
+.path a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:4px 24px;padding:16px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.path strong{font:600 20px/1.2 "Space Grotesk",sans-serif}.path span{color:var(--soft)}.path a:hover strong{color:var(--link)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;font-variant-ligatures:none}
+code{overflow-wrap:anywhere;background:var(--zone);padding:1px 4px}
+figure{margin:18px 0;border:1px solid var(--line)}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding-left:14px;font-size:14px;background:var(--zone)}
+figcaption button{background:none;color:var(--link)}
+pre{margin:0;padding:14px;overflow-x:auto;line-height:1.5;tab-size:4}pre code{background:none;padding:0;overflow-wrap:normal}
+table{border-collapse:collapse;width:100%;margin:16px 0}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.todo{list-style:none;padding:0;margin:12px 0}
+.todo label{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.todo input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--fill)}
+.todo input:checked+span{color:var(--soft)}
+details{border-bottom:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;font-weight:600}
+textarea{display:block;width:100%;min-height:120px;margin-top:8px;padding:12px;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line)}
+.bars{display:grid;gap:12px;margin:18px 0}.bars div{display:grid;gap:4px}.bars i{display:block;height:22px;background:var(--fill)}
+.next{margin-top:36px}.next a{display:inline-block;background:var(--fill);color:light-dark(#fff,#0a0d18);padding:12px 20px;text-decoration:none;font-weight:600}
+#threads{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}#threads>div{border:2px solid var(--fill);padding:8px}#threads small{display:block;font-size:13px;margin-bottom:6px}#threads p{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+#threads button{padding:0;width:44px;font-size:15px}#threads button.idle{background:none;color:var(--soft);border:1px dashed var(--soft)}#threads button[aria-pressed=true]{background:var(--hot)}
+dt{font-weight:600;margin-top:16px}dd{margin:2px 0 0}
+@media(max-width:600px){.path a{grid-template-columns:minmax(0,1fr) auto}.path span{grid-column:1/-1;grid-row:2}table{font-size:14px}}
+</style></head><body>
+<header><div class="wrap"><h1>GPU programming course</h1><div id="prog"><progress id="bar" max="1" value="0" aria-label="Course progress"></progress><span id="count"></span><span id="saved" role="status"></span></div></div></header>
+<nav aria-label="Course stages"><div class="wrap">
+<a href="#overview">Overview</a><a href="#setup">Setup</a><a href="#pytorch">PyTorch</a><a href="#cpu">CPU performance</a><a href="#cuda">CUDA C++</a><a href="#operators">CUDA in PyTorch</a><a href="#scaling">Multi-GPU</a><a href="#reference">Reference</a></div></nav>
+<main class="wrap">
+
+<section id="overview">
+<h2>Same math, a quarter of the memory traffic</h2>
+<p class="lead">Matrix multiplication reads the matrix B over and over. Swapping two loops changes only the order of those reads. Press Play to see what the cache does with each order.</p>
+<div class="demo">
+<div class="two"><div><strong>i-j-k: down the columns</strong><div class="grid" id="g0" role="img" aria-label="Cache simulation for column order"></div><p><span class="big" id="m0"></span> misses</p></div>
+<div><strong>i-k-j: along the rows</strong><div class="grid" id="g1" role="img" aria-label="Cache simulation for row order"></div><p><span class="big" id="m1"></span> misses</p></div></div>
+<div class="ctl"><button id="play">Play</button><label>Reads <input type="range" id="scrub" min="0" max="64" value="44"></label><output id="reads"></output></div>
+<p class="key"><span><b style="background:var(--hot)"></b>miss: fetched from memory</span><span><b style="background:var(--fill)"></b>hit: already in cache</span><span><b style="outline:2px solid var(--ink);outline-offset:-2px"></b>in cache now</span></p>
+<p class="key">A simplified model: an 8 × 8 matrix, 4 numbers per cache line, and room for 4 lines. The least recently used line is evicted.</p>
+</div>
+<p>Processors are fast and memory is slow, so performance work is mostly about moving less data. That holds for a laptop CPU, one GPU, and a cluster. The course follows that idea through each of them.</p>
+<ol class="path" id="path"></ol>
+<h3>How to use this course</h3>
+<p>Go in order. For each stage, read the lesson, type the code yourself, change something and predict the result before running it. Then do the exercises and tick them off. Skip a stage only if you can answer its check questions without looking.</p>
+</section>
+
+<section id="setup">
+<h2>Setup</h2>
+<p class="lead">You need Python and a C++ compiler on your computer, plus an NVIDIA GPU. A free cloud notebook covers the GPU.</p>
+<h3>On your computer</h3>
+<p>Stages 1 and 2 run on any CPU. Create a Python environment with <code>uv</code>:</p>
+<figure><figcaption>Terminal<button>Copy</button></figcaption><pre><code>uv venv
+source .venv/bin/activate        # fish: source .venv/bin/activate.fish
+uv pip install torch numpy --index-url https://download.pytorch.org/whl/cpu
+python -c "import torch; print(torch.__version__)"
+g++ --version</code></pre></figure>
+<p>That index has the smaller CPU-only build. On a machine with an NVIDIA GPU, use the install command from pytorch.org instead.</p>
+<h3>On a cloud GPU</h3>
+<p>Without an NVIDIA card you can still compile CUDA code locally if you have the CUDA toolkit, which is a quick way to catch errors. To run it, use <a href="https://colab.research.google.com/">Google Colab</a> or <a href="https://www.kaggle.com/code">Kaggle</a>:</p>
+<ol><li>Open a new notebook and choose a GPU in the runtime or accelerator settings.</li><li>Run <code>!nvidia-smi</code>. It should list a GPU.</li><li>Put your code in a cell that starts with <code>%%writefile</code>, which saves it as a file.</li><li>Compile and run it from the next cell.</li></ol>
+<figure><figcaption>Notebook, second cell<button>Copy</button></figcaption><pre><code>!nvcc -O3 vecadd.cu -o vecadd &amp;&amp; ./vecadd</code></pre></figure>
+<p>If <code>nvcc</code> isn't found, try <code>/usr/local/cuda/bin/nvcc</code>. Notebook files disappear when the session ends, so keep your code in Git. Free GPU access is limited and can change.</p>
+<h3>Do this</h3>
+<ul class="todo"><li data-id="setup-torch">PyTorch imports and prints its version on your computer.</li><li data-id="setup-gpp">You compiled and ran a C++ hello world.</li><li data-id="setup-gpu"><code>nvidia-smi</code> shows a GPU in a cloud notebook.</li><li data-id="setup-git">You have a Git repository for your course code.</li><li data-id="setup-cluster">You asked whether your university has a GPU cluster students can use.</li></ul>
+<p>If your C++ is rusty, <a href="https://www.learncpp.com/">learncpp.com</a> is a good free refresher. You need functions, pointers, references, arrays and <code>std::vector</code>. Advanced templates can wait.</p>
+</section>
+
+<section id="pytorch">
+<h2>PyTorch</h2>
+<p class="lead">By the end you can write a training loop from memory, explain what each line does, and time it correctly.</p>
+<h3>Tensors are memory plus a shape</h3>
+<p>A tensor is a flat block of memory with a shape, a data type and a device. The <em>stride</em> says how far to jump in memory to move one step along each dimension. A 3 × 4 tensor normally has strides (4, 1): the next row is 4 numbers away and the next column is 1 away.</p>
+<p>Transposing only swaps the strides. No data moves, but reading along a row now jumps through memory. This is the same effect as in the cache demo.</p>
+<h3>Autograd records what you compute</h3>
+<p>When a tensor has <code>requires_grad=True</code>, PyTorch records each operation in a graph. <code>backward()</code> walks that graph in reverse and applies the chain rule.</p>
+{{code:autograd.py}}
+<p>Gradients <em>add up</em> across calls to <code>backward()</code>. That's why a training loop clears them on every step.</p>
+<h3>The training loop</h3>
+<p>Nearly every PyTorch training program is built around these four steps: forward, clear gradients, backward, update.</p>
+{{code:train.py}}
+<h3>Timing GPU code</h3>
+<p>GPU calls are <em>asynchronous</em>: Python queues the work and moves on before it finishes. If you stop the clock without calling <code>synchronize()</code>, you only measure how long queueing took.</p>
+{{code:timing.py}}
+<h3>Exercises</h3>
+<ul class="todo"><li data-id="pt-stride">Create a 3 × 4 tensor. Print <code>.stride()</code> and <code>.is_contiguous()</code> before and after <code>.T</code>, and explain the change.</li><li data-id="pt-loop">Rewrite the training loop from memory.</li><li data-id="pt-zero">Remove <code>opt.zero_grad()</code>. Predict what happens to the loss, then check.</li><li data-id="pt-time">Run the timing script on a CPU and a GPU at sizes 100, 1000 and 4000. Find where the GPU starts to win.</li><li data-id="pt-sync">Remove the synchronize calls on the GPU and explain the new number.</li></ul>
+<h3>Project: a mini GPT</h3>
+<ul class="todo"><li data-id="pt-project">Follow Karpathy's "Let's build GPT" and train a small character-level model on a cloud GPU. Record its tokens per second. You'll speed it up in the CUDA in PyTorch stage.</li></ul>
+<h3>Check yourself</h3>
+<details><summary>Why can a GPU be slower than a CPU on small tensors?</summary><p>Every operation has a fixed launch cost, and moving data to the GPU takes time. Small tensors don't contain enough work to pay that back.</p></details>
+<details><summary>Why does calling .item() on every step slow down training?</summary><p>It copies a value to the CPU, so Python has to wait for all the GPU work that value depends on. The queue drains and the GPU can sit idle.</p></details>
+<h3>Go deeper</h3>
+<ul><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/intro.html">Learn the Basics</a>, the official PyTorch introduction</li><li><a href="https://karpathy.ai/zero-to-hero.html">Neural Networks: Zero to Hero</a>, Karpathy's video course</li></ul>
+</section>
+
+<section id="cpu">
+<h2>CPU performance</h2>
+<p class="lead">By the end you can make a C++ loop several times faster and explain why it worked. The same reasoning carries over to GPUs.</p>
+<h3>The memory hierarchy</h3>
+<p>A CPU keeps recently used data in small, fast caches. Rough costs on a modern CPU:</p>
+<table><thead><tr><th>Where</th><th>Typical size</th><th>About how long</th></tr></thead><tbody><tr><td>Register</td><td>Under 1–2 KB</td><td>Under 1 ns</td></tr><tr><td>L1 cache</td><td>32–64 KB per core</td><td>1 ns</td></tr><tr><td>L2 cache</td><td>0.25–2 MB per core</td><td>3–5 ns</td></tr><tr><td>L3 cache</td><td>Tens of MB, shared</td><td>10–40 ns</td></tr><tr><td>Main memory</td><td>Gigabytes</td><td>80–100 ns</td></tr></tbody></table>
+<p>Memory arrives in <em>cache lines</em>, usually 64 bytes, or 16 floats. If you read neighbours, one slow fetch serves 16 reads. If you jump around, you pay for a whole line and use one number.</p>
+<h3>Baseline: multiply two matrices</h3>
+<p>Compile with <code>g++ -O3 -march=native matmul.cpp -o matmul</code>. <code>-O3</code> turns on optimizations, and <code>-march=native</code> allows every instruction your CPU has.</p>
+{{code:matmul.cpp}}
+<h3>Three ways to speed it up</h3>
+<p><strong>Reorder the loops.</strong> With i-k-j, the inner loop walks along rows of B and C. The compiler can then use <em>SIMD</em>: one instruction that works on 8 or 16 floats at once.</p>
+<p><strong>Block the loops.</strong> Work on small tiles so data is reused before it leaves the cache.</p>
+<p><strong>Use every core.</strong> OpenMP splits a loop across threads with one line. It's only safe when no two threads write to the same place. Otherwise you have a <em>data race</em>, and the result can change from run to run.</p>
+<div class="demo"><h3>What to expect</h3><div class="bars"><div>Baseline, i-j-k: 5.7 GFLOP/s<i style="width:11.3%"></i></div><div>Reordered, i-k-j: 26.4 GFLOP/s<i style="width:52.2%"></i></div><div>Reordered, blocked and OpenMP: 50.7 GFLOP/s<i style="width:100%"></i></div></div><p class="key">One run of each at n = 1024 on a 4-core Intel i5-1135G7 laptop with GCC 16. Your numbers will differ.</p></div>
+<h3>Are you limited by compute or by memory?</h3>
+<p>Adding two float arrays reads 8 bytes and writes 4 for each addition. With 50 GB/s of memory bandwidth, you can't exceed 50 ÷ 12 ≈ 4 billion additions per second, however many cores you have. That loop is <em>memory-bound</em>. Matrix multiplication can reuse each number many times, so a good version is <em>compute-bound</em>.</p>
+<p>This is the <em>roofline model</em>: your best possible speed is the lower of peak compute, and bandwidth × operations per byte.</p>
+<h3>Exercises</h3>
+<ul class="todo"><li data-id="cpu-base">Run the baseline at n = 256, 512, 1024 and 2048. Does GFLOP/s stay constant? Explain it using your cache sizes from <code>lscpu</code>.</li><li data-id="cpu-ikj">Write the i-k-j version. Confirm the check value is still 6152 at n = 1024.</li><li data-id="cpu-simd">Compile i-k-j with <code>-O1</code>, then <code>-O3 -march=native</code>, and compare.</li><li data-id="cpu-omp">Add OpenMP and plot speedup for 1, 2, 4 and 8 threads, set with <code>OMP_NUM_THREADS</code>.</li><li data-id="cpu-race">Sum an array with <code>#pragma omp parallel for</code> and no reduction. Watch it go wrong, then fix it with <code>reduction(+:sum)</code>.</li></ul>
+<h3>Project: a fast matmul</h3>
+<ul class="todo"><li data-id="cpu-project">Combine reordering, blocking and OpenMP. Tune the block size, then compare with NumPy's <code>A @ B</code> on float32 matrices. Write half a page on the remaining gap.</li></ul>
+<details><summary>Solution: i-k-j (try it first)</summary>{{code:matmul_ikj.inc}}</details>
+<details><summary>Solution: blocked with OpenMP (try it first)</summary><p>Add <code>#include &lt;algorithm&gt;</code> and compile with <code>-fopenmp</code>.</p>{{code:matmul_fast.inc}}</details>
+<h3>Check yourself</h3>
+<details><summary>Why might 8 threads be no faster than 4?</summary><p>The CPU may have 4 physical cores running 2 threads each, so extra threads share the same arithmetic units. Or the loop is already limited by memory bandwidth, which all cores share.</p></details>
+<details><summary>Why is NumPy still faster than your version?</summary><p>It calls a BLAS library with hand-tuned inner loops. Those keep results in registers, copy tiles into contiguous memory, and block for each cache level.</p></details>
+<h3>Go deeper</h3>
+<ul><li><a href="https://en.algorithmica.org/hpc/">Algorithms for Modern Hardware</a>, a free book on caches and SIMD</li><li><a href="https://ppc.cs.aalto.fi/">Programming Parallel Computers</a>, Aalto University's open course</li><li><a href="https://hpc-tutorials.llnl.gov/openmp/">LLNL OpenMP tutorial</a></li></ul>
+</section>
+
+<section id="cuda">
+<h2>CUDA C++</h2>
+<p class="lead">By the end you can write a kernel, choose a sensible memory layout, synchronize threads and measure the result.</p>
+<h3>Threads, blocks and grids</h3>
+<p>A CPU has a few cores built to finish one task quickly. A GPU has thousands of simple arithmetic units built to finish a lot of work per second. You write a <em>kernel</em>, a function that every thread runs on a different piece of data.</p>
+<p>Threads are grouped into <em>blocks</em>, and blocks form a <em>grid</em>. Threads in one block can cooperate through shared memory. Blocks can run in any order, so one must not wait for another. The hardware runs threads in groups of 32, called <em>warps</em>.</p>
+<div class="demo"><h3>Which element does this thread handle?</h3><div class="ctl"><label>Elements <input type="range" id="n" min="1" max="32" value="14"></label><output id="nv"></output><label>Block size <select id="bs"><option>2</option><option selected>4</option><option>8</option></select></label></div><div id="threads"></div><p id="formula" aria-live="polite"></p><p class="key">Select a thread. Dashed threads are past the end of the array, so the <code>if (i &lt; n)</code> check stops them. Real blocks usually have 64 to 1024 threads.</p></div>
+<h3>Your first kernel</h3>
+<p>Every CUDA program follows the same steps: allocate on the GPU, copy in, launch, copy out, free. The CPU and GPU have separate memory, so a pointer from <code>cudaMalloc</code> can't be read on the CPU.</p>
+{{code:vecadd.cu}}
+<p>The launch syntax is <code>kernel&lt;&lt;&lt;number of blocks, threads per block&gt;&gt;&gt;(arguments)</code>. The number of blocks is rounded up so the last few elements aren't missed.</p>
+<h3>GPU memory</h3>
+<table><thead><tr><th>Memory</th><th>Who sees it</th><th>Use it for</th></tr></thead><tbody><tr><td>Registers</td><td>One thread</td><td>Local variables. Fastest.</td></tr><tr><td>Shared</td><td>One block</td><td>Data that threads in a block reuse. Fast, on chip, tens of KB per block.</td></tr><tr><td>Global</td><td>All threads</td><td>Inputs and outputs. Gigabytes, but hundreds of cycles away.</td></tr></tbody></table>
+<p>When the 32 threads of a warp read neighbouring addresses, the hardware merges the reads into a few transfers. This is called <em>coalescing</em>. On a CPU, one thread should walk along a row. On a GPU, <em>neighbouring threads</em> should touch neighbouring elements.</p>
+<h3>Working together: reduction</h3>
+<p>Summing an array needs threads to combine results. Each block folds its values in half until one is left. <code>__syncthreads()</code> makes every thread in the block wait, so nobody reads a value before it's written.</p>
+{{code:reduce.cu}}
+<h3>Matrix multiplication on the GPU</h3>
+<p>Each thread computes one element of C, so this launches over a million threads. Compare the GFLOP/s with your best CPU version.</p>
+{{code:matmul.cu}}
+<h3>Three things that slow kernels down</h3>
+<ul><li><strong>Copies between CPU and GPU.</strong> The link between them is much slower than GPU memory. Copy once, then do as much as you can.</li><li><strong>Divergence.</strong> If threads in a warp take different branches, the branches run one after the other.</li><li><strong>Uncoalesced reads.</strong> Scattered addresses waste most of each memory transfer.</li></ul>
+<h3>Exercises</h3>
+<ul class="todo"><li data-id="cu-vec">Run <code>vecadd.cu</code>. Then remove the round-up in the block count and find which elements are wrong.</li><li data-id="cu-saxpy">Write SAXPY: <code>y[i] = a * x[i] + y[i]</code>.</li><li data-id="cu-stride">Make the kernel read <code>a[(i * 16) % n]</code> instead of <code>a[i]</code>. Time both on a large array and explain the gap.</li><li data-id="cu-max">Change the reduction to find the maximum. Test it with negative numbers.</li><li data-id="cu-sync">In the reduction, explain what could go wrong if you removed each <code>__syncthreads()</code>.</li><li data-id="cu-block">Time the matmul with 8 × 8, 16 × 16 and 32 × 32 blocks.</li></ul>
+<h3>Projects</h3>
+<ul class="todo"><li data-id="cu-blur">Image blur: each output pixel is the average of its neighbours. Handle the edges, then compare with a CPU version.</li><li data-id="cu-tile">Tiled matmul: load 16 × 16 tiles of A and B into shared memory, multiply them, then move to the next pair of tiles. Beat the simple kernel.</li></ul>
+<details><summary>Hint for the tiled matmul</summary><p>Use 16 × 16 blocks and two <code>__shared__ float t[16][16]</code> arrays. For each tile step: every thread loads one element of A and one of B, sync, every thread runs the 16-step inner loop from shared memory, sync again. Start with n divisible by 16.</p></details>
+<h3>Check yourself</h3>
+<details><summary>Why not put all threads in one huge block?</summary><p>Blocks are limited to 1024 threads and must fit on one streaming multiprocessor. Independent blocks let the same program spread over a small or a large GPU.</p></details>
+<details><summary>What is the best possible speed for vec_add with 300 GB/s of memory bandwidth?</summary><p>Each addition moves 12 bytes, so 300 ÷ 12 = 25 billion additions per second. It's memory-bound, so extra compute doesn't help.</p></details>
+<h3>Debug and profile</h3>
+<p>Kernel failures are silent unless you check for errors, so call <code>cudaGetLastError()</code> after a launch. Run <code>compute-sanitizer ./program</code> to find out-of-bounds accesses. <a href="https://docs.nvidia.com/nsight-systems/">Nsight Systems</a> shows a timeline of the whole program, and <a href="https://docs.nvidia.com/nsight-compute/">Nsight Compute</a> examines one kernel.</p>
+<h3>Go deeper</h3>
+<ul><li><em>Programming Massively Parallel Processors</em> by Hwu, Kirk and El Hajj, the best main textbook</li><li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/">CUDA Programming Guide</a>, NVIDIA's reference</li><li><a href="https://github.com/gpu-mode/lectures">GPU MODE lectures</a>, with <a href="https://www.youtube.com/@GPUMODE">videos on YouTube</a></li></ul>
+</section>
+
+<section id="operators">
+<h2>CUDA in PyTorch</h2>
+<p class="lead">By the end you can find what's slow in a model, use PyTorch's built-in speedups, and call your own kernel from Python.</p>
+<h3>Profile first</h3>
+<p>Never guess where the time goes. The profiler lists each operation with its cost. This script uses the GPU if there is one and also runs on a CPU.</p>
+{{code:profile_model.py}}
+<h3>Try the built-in speedups</h3>
+<table><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody><tr><td><code>torch.autocast</code></td><td>Runs suitable operations in 16-bit, which halves their data. With <code>float16</code>, also use a gradient scaler.</td></tr><tr><td><code>torch.compile(model)</code></td><td>Fuses small operations into fewer kernels. The first call is slow because it compiles.</td></tr><tr><td><code>DataLoader(num_workers=…, pin_memory=True)</code></td><td>Prepares batches in parallel and speeds up copies to the GPU.</td></tr><tr><td><code>scaled_dot_product_attention</code></td><td>Uses an optimized attention kernel when one is available.</td></tr></tbody></table>
+<h3>Write your own operator</h3>
+<p>Your kernel receives ordinary PyTorch tensors, which are already on the GPU, so nothing is copied. Put these two files in the same folder of a GPU notebook, install <code>ninja</code> with pip, and run the Python file.</p>
+{{code:square_op.cu}}
+{{code:use_square.py}}
+<p>Autograd can't look inside your kernel, so you write the backward step yourself. This quick approach is good for learning. For code you'll share, register the operator with <code>TORCH_LIBRARY</code>, as the official tutorial shows.</p>
+<h3>Exercises</h3>
+<ul class="todo"><li data-id="op-prof">Profile your mini GPT and name its three most expensive operations.</li><li data-id="op-amp">Add mixed precision, then <code>torch.compile</code>. Record tokens per second after each, leaving out the first few steps.</li><li data-id="op-square">Build the square operator and time it against <code>x * x</code>.</li><li data-id="op-grad">Test your backward step with a different input shape and with a transposed tensor.</li></ul>
+<h3>Project: a fused operator</h3>
+<ul class="todo"><li data-id="op-project">Write GELU, or <code>a * b + c</code>, as one kernel with a backward step. Compare it with plain PyTorch and with <code>torch.compile</code>, and explain the results.</li></ul>
+<h3>Check yourself</h3>
+<details><summary>Why can one fused kernel beat three simple ones?</summary><p>Three kernels each read from and write to global memory. A fused kernel keeps the intermediate values in registers and touches memory only for the real inputs and outputs.</p></details>
+<details><summary>GPU utilization is 30%. What do you check first?</summary><p>Whether the GPU is waiting for data. Train on one repeated batch that's already on the GPU. If that's much faster, the data loader is the bottleneck.</p></details>
+<h3>Go deeper</h3>
+<ul><li><a href="https://docs.pytorch.org/tutorials/recipes/recipes/profiler_recipe.html">PyTorch profiler recipe</a></li><li><a href="https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html">Performance tuning guide</a></li><li><a href="https://docs.pytorch.org/tutorials/advanced/cpp_custom_ops.html">Custom C++ and CUDA operators</a></li></ul>
+</section>
+
+<section id="scaling">
+<h2>Multi-GPU and HPC</h2>
+<p class="lead">By the end you can train across several processes, submit a cluster job, and tell whether extra GPUs are worth it.</p>
+<h3>The limit on speedup</h3>
+<p><em>Amdahl's law</em>: the part of your program that isn't parallel sets a ceiling. With parallel fraction p on N GPUs, the speedup is 1 ÷ ((1 − p) + p ÷ N).</p>
+<div class="demo"><h3>What do extra GPUs buy you?</h3><div class="ctl"><label>Parallel part <input type="range" id="p" min="50" max="100" value="95"></label><output id="pv"></output></div><div class="bars" id="amdahl"></div></div>
+<h3>Processes that talk to each other</h3>
+<p>Multi-GPU training normally runs one process per GPU. Each has a number, its <em>rank</em>, and the total is the <em>world size</em>. Processes share no memory, so they exchange messages through <em>collectives</em>:</p>
+<table><thead><tr><th>Collective</th><th>Result</th></tr></thead><tbody><tr><td>Broadcast</td><td>One rank's data is copied to all ranks</td></tr><tr><td>All-gather</td><td>Every rank gets everyone's pieces</td></tr><tr><td>Reduce-scatter</td><td>Values are summed, and each rank keeps one slice</td></tr><tr><td>All-reduce</td><td>Values are summed, and every rank gets the full result</td></tr></tbody></table>
+<p>MPI is the classic HPC library for this. NCCL is NVIDIA's version for GPUs, and PyTorch uses it.</p>
+<h3>Data parallel training</h3>
+<p>With DDP, every GPU has a full copy of the model and trains on different data. All-reduce averages the gradients, so the copies stay identical. The script below also runs without a GPU, using two CPU processes:</p>
+<figure><figcaption>Terminal<button>Copy</button></figcaption><pre><code>torchrun --standalone --nproc_per_node=2 ddp.py</code></pre></figure>
+{{code:ddp.py}}
+<h3>When the model doesn't fit</h3>
+<ul><li><strong>FSDP</strong> splits parameters, gradients and optimizer state across GPUs, and gathers each layer when it's needed.</li><li><strong>Tensor parallelism</strong> splits individual matrix multiplications.</li><li><strong>Pipeline parallelism</strong> puts different layers on different GPUs.</li></ul>
+<h3>Running on a cluster</h3>
+<p>You don't run heavy work on the machine you log in to. You describe the job, and a scheduler, often Slurm, runs it when hardware is free. Submit with <code>sbatch job.sh</code>, check with <code>squeue --me</code>, and cancel with <code>scancel</code> and the job number. Partition and account options depend on your cluster, so check its documentation.</p>
+{{code:job.sh}}
+<h3>Exercises</h3>
+<ul class="todo"><li data-id="sc-ddp">Run <code>ddp.py</code> with 1, 2 and 4 CPU processes. Print each rank's first batch to confirm that the data differs.</li><li data-id="sc-reduce">Write a script where each rank creates its rank number as a tensor and calls <code>dist.all_reduce</code>. Predict the result first.</li><li data-id="sc-ring">Implement all-reduce yourself in a ring, using only <code>dist.send</code> and <code>dist.recv</code>.</li><li data-id="sc-slurm">Submit a Slurm job, if you have cluster access.</li></ul>
+<h3>Final project</h3>
+<ul class="todo"><li data-id="sc-project">Train your mini GPT with DDP on two GPUs. Kaggle has offered notebooks with two. Measure tokens per second on one and two GPUs, and explain any lost efficiency using a profile.</li><li data-id="sc-write">Publish a repository with your CPU matmul, CUDA matmul, custom operator and DDP results, including charts and what you learned. It makes a strong portfolio piece.</li></ul>
+<h3>Check yourself</h3>
+<details><summary>DDP on 2 GPUs is only 1.2 times faster. What could cause that?</summary><p>The batch per GPU may be too small, so communication dominates. Other causes are a slow data loader, slow links between the GPUs, or one slower GPU that the other has to wait for.</p></details>
+<details><summary>Strong scaling or weak scaling: what's the difference?</summary><p>Strong scaling keeps the total problem fixed and adds hardware. Weak scaling grows the problem with the hardware, so the work per GPU stays the same. Weak scaling is easier to do well.</p></details>
+<h3>Go deeper</h3>
+<ul><li><a href="https://docs.pytorch.org/tutorials/beginner/ddp_series_intro.html">DDP tutorial series</a></li><li><a href="https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html">FSDP tutorial</a></li><li><a href="https://slurm.schedmd.com/quickstart.html">Slurm quick start</a></li><li><a href="https://hpc-tutorials.llnl.gov/mpi/">LLNL MPI tutorial</a> and <a href="https://mpi4py.readthedocs.io/en/stable/tutorial.html">mpi4py</a> for MPI in Python</li></ul>
+</section>
+
+<section id="reference">
+<h2>Reference</h2>
+<p class="lead">For when something breaks or you forget a word.</p>
+<h3>Common problems</h3>
+<table><thead><tr><th>What you see</th><th>Likely cause</th></tr></thead><tbody><tr><td>CUDA driver version is insufficient</td><td>The machine has no NVIDIA driver, or one too old for your toolkit. Expected without an NVIDIA GPU.</td></tr><tr><td>Output is all zeros</td><td>The kernel never ran. Check <code>cudaGetLastError()</code> and the block count.</td></tr><tr><td>The last few elements are wrong</td><td>The number of blocks wasn't rounded up.</td></tr><tr><td>Results change between runs</td><td>A data race: a missing sync, atomic or reduction.</td></tr><tr><td>Segmentation fault</td><td>The CPU touched a device pointer.</td></tr><tr><td>CUDA out of memory</td><td>Use a smaller batch or mixed precision. Check that you aren't storing losses with their graphs; use <code>loss.item()</code> occasionally or <code>loss.detach()</code>.</td></tr><tr><td>Tensors on different devices</td><td>The model or a batch wasn't moved with <code>.to(device)</code>.</td></tr><tr><td>DDP hangs</td><td>One rank skipped a collective or crashed. Every rank must make the same calls in the same order.</td></tr></tbody></table>
+<h3>Glossary</h3>
+<dl><dt>Bandwidth and latency</dt><dd>Bandwidth is how much data moves per second. Latency is how long one request takes.</dd><dt>Coalescing</dt><dd>Merging the memory reads of a warp into a few transfers.</dd><dt>GFLOP/s</dt><dd>Billions of floating-point operations per second.</dd><dt>Host and device</dt><dd>CUDA's names for the CPU and the GPU.</dd><dt>Kernel</dt><dd>A function that many GPU threads run at once.</dd><dt>Occupancy</dt><dd>How many warps are resident on an SM compared with its maximum.</dd><dt>SIMD</dt><dd>One CPU instruction working on several numbers.</dd><dt>SM (streaming multiprocessor)</dt><dd>The part of a GPU that runs blocks. A GPU has many.</dd><dt>Warp</dt><dd>32 GPU threads that are scheduled together.</dd></dl>
+</section>
+
+<div id="notes"><h3><label for="note">Your notes for this stage</label></h3><textarea id="note" placeholder="Timings, questions, things that surprised you"></textarea></div>
+<p class="next"><a id="next" href="#setup">Start with setup</a></p>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const stages = [
+  ['setup', 'Setup', 'Tools on your computer and a free cloud GPU'],
+  ['pytorch', 'PyTorch', 'Tensors, autograd, training loops and honest timing'],
+  ['cpu', 'CPU performance', 'Caches, SIMD and OpenMP, through one matrix multiplication'],
+  ['cuda', 'CUDA C++', 'Kernels, blocks, shared memory and synchronization'],
+  ['operators', 'CUDA in PyTorch', 'Profiling, mixed precision and your own operators'],
+  ['scaling', 'Multi-GPU', 'Collectives, DDP, FSDP and Slurm'],
+];
+const views = ['overview', ...stages.map(s => s[0]), 'reference'];
+
+// ---------- Progress. Each value is {v, t}; when two copies differ, the later t wins.
+const KEY = 'gpu-course-v1';
+let state = {}, doc = null, ready = false, writing = false, dirty = false, timer;
+try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const say = t => $('#saved').textContent = t;
+
+function merge(other) {
+  let mineIsNewer = false;
+  for (const [k, e] of Object.entries(other)) if (!state[k] || e.t > state[k].t) state[k] = e;
+  for (const [k, e] of Object.entries(state)) if (!other[k] || e.t > other[k].t) mineIsNewer = true;
+  return mineIsNewer;
+}
+function store() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+function change(key, v) {
+  state[key] = { v, t: Date.now() };
+  store(); dirty = true;
+  clearTimeout(timer); timer = setTimeout(push, 700);
+}
+async function push() {
+  if (!doc || !ready || writing || !dirty) return;
+  writing = true; dirty = false;
+  try { await doc.set({ items: JSON.stringify(state) }); say('Saved'); }
+  catch { dirty = true; say('Saved in this browser only'); }
+  writing = false;
+  if (dirty) { clearTimeout(timer); timer = setTimeout(push, 5000); }
+}
+
+// ---------- Checklists
+for (const li of $$('.todo li')) {
+  const label = document.createElement('label'), box = document.createElement('input'), text = document.createElement('span');
+  box.type = 'checkbox'; box.id = li.dataset.id;
+  text.append(...li.childNodes); label.append(box, text); li.append(label);
+  box.onchange = () => { change(box.id, box.checked); paint(); };
+}
+$('#path').innerHTML = stages.map(([id, name, what]) => `<li><a href="#${id}"><strong>${name}</strong><span>${what}</span><em id="n-${id}"></em></a></li>`).join('');
+let view = 'overview';
+function paint() {
+  const boxes = $$('.todo input');
+  for (const b of boxes) b.checked = !!state[b.id]?.v;
+  const done = boxes.filter(b => b.checked).length;
+  $('#bar').max = boxes.length; $('#bar').value = done;
+  $('#count').textContent = `${done} of ${boxes.length} done`;
+  for (const [id] of stages) {
+    const all = $$(`#${id} .todo input`);
+    $('#n-' + id).textContent = `${all.filter(b => b.checked).length}/${all.length}`;
+  }
+  const note = $('#note');
+  if (document.activeElement !== note) note.value = state['note-' + view]?.v || '';
+}
+$('#note').oninput = e => change('note-' + view, e.target.value.slice(0, 20000));
+
+// ---------- One stage at a time, chosen by the hash
+function show() {
+  const h = location.hash.slice(1), moved = view !== h;
+  $('#note').blur();
+  view = views.includes(h) ? h : 'overview';
+  for (const v of views) $('#' + v).classList.toggle('off', v !== view);
+  for (const a of $$('nav a')) {
+    if (a.hash === '#' + view) { a.setAttribute('aria-current', 'page'); a.parentNode.scrollLeft = a.offsetLeft - 60; }
+    else a.removeAttribute('aria-current');
+  }
+  $('#notes').hidden = view === 'overview' || view === 'reference';
+  const i = views.indexOf(view), next = views[i + 1], stage = stages.find(s => s[0] === next);
+  $('#next').href = '#' + (next || 'overview');
+  $('#next').textContent = view === 'overview' ? 'Start with setup' : stage ? 'Next: ' + stage[1] : next ? 'Open the reference' : 'Back to overview';
+  paint();
+  if (moved) scrollTo(0, 0);
+}
+addEventListener('hashchange', show);
+
+for (const b of $$('figcaption button')) b.onclick = async () => {
+  try { await navigator.clipboard.writeText(b.closest('figure').querySelector('pre').textContent); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1500);
+};
+
+// ---------- Cache demo: 8 x 8 matrix, 4 numbers per line, 4 lines, LRU
+const cells = Array(64).fill('<i></i>').join('');
+$('#g0').innerHTML = $('#g1').innerHTML = cells;
+function simulate(byColumn, reads) {
+  const mark = Array(64).fill(''); let lines = [], misses = 0;
+  for (let r = 0; r < reads; r++) {
+    const a = r >> 3, b = r & 7, cell = byColumn ? b * 8 + a : r, line = cell >> 2;
+    const hit = lines.includes(line);
+    if (!hit) misses++;
+    mark[cell] = hit ? 'hit' : 'miss';
+    lines = [...lines.filter(l => l !== line), line].slice(-4);
+  }
+  return { mark, lines, misses };
+}
+function cache() {
+  const reads = +$('#scrub').value;
+  [true, false].forEach((col, g) => {
+    const s = simulate(col, reads);
+    [...$('#g' + g).children].forEach((c, i) => c.className = s.mark[i] + (s.lines.includes(i >> 2) ? ' held' : ''));
+    $('#m' + g).textContent = s.misses;
+  });
+  $('#reads').textContent = `${reads} of 64`;
+}
+let tick = 0;
+function stop() { clearInterval(tick); tick = 0; $('#play').textContent = 'Play'; }
+$('#play').onclick = () => {
+  if (tick) return stop();
+  const s = $('#scrub');
+  if (+s.value === 64) s.value = 0;
+  $('#play').textContent = 'Pause';
+  tick = setInterval(() => { s.value = +s.value + 1; cache(); if (+s.value === 64) stop(); }, 140);
+};
+$('#scrub').oninput = () => { stop(); cache(); };
+
+// ---------- Thread index demo
+let picked = 6;
+function threads() {
+  const n = +$('#n').value, bs = +$('#bs').value, blocks = Math.ceil(n / bs);
+  picked = Math.min(picked, blocks * bs - 1);
+  $('#nv').textContent = n;
+  $('#threads').innerHTML = Array.from({ length: blocks }, (_, b) => `<div><small>Block ${b}</small><p>${Array.from({ length: bs }, (_, t) => {
+    const i = b * bs + t;
+    return `<button data-i="${i}" class="${i < n ? '' : 'idle'}" aria-pressed="${i === picked}" aria-label="Block ${b}, thread ${t}">${t}</button>`;
+  }).join('')}</p></div>`).join('');
+  const b = Math.floor(picked / bs), t = picked % bs;
+  $('#formula').textContent = `i = blockIdx.x × blockDim.x + threadIdx.x = ${b} × ${bs} + ${t} = ${picked}. ` + (picked < n ? `This thread handles element ${picked}.` : `There is no element ${picked}, so this thread does nothing.`);
+}
+$('#n').oninput = $('#bs').onchange = threads;
+$('#threads').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  picked = +b.dataset.i; threads(); $(`#threads [data-i="${picked}"]`).focus();
+};
+
+// ---------- Amdahl's law
+function amdahl() {
+  const p = +$('#p').value / 100;
+  $('#pv').textContent = Math.round(p * 100) + '%';
+  $('#amdahl').innerHTML = [1, 2, 4, 8, 16, 32, 64].map(n => {
+    const s = 1 / ((1 - p) + p / n);
+    return `<div>${n} GPU${n > 1 ? 's' : ''}: ${s.toFixed(1)}× faster<i style="width:${s / 64 * 100}%"></i></div>`;
+  }).join('');
+}
+$('#p').oninput = amdahl;
+
+cache(); threads(); amdahl(); show();
+
+// ---------- Private saved copy, so progress follows you between devices
+(async () => {
+  const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
+  const id = db && await user?.id();
+  if (!id) return say('Saved in this browser only');
+  doc = db.doc(`data/users/${id}/progress`);
+  doc.onSnapshot(snap => {
+    if (snap.metadata?.fromCache) return;
+    let other = {};
+    if (snap.exists) try { other = JSON.parse(snap.data().items) || {}; } catch {}
+    ready = true;
+    if (merge(other)) { dirty = true; clearTimeout(timer); timer = setTimeout(push, 700); } else say('Saved');
+    store(); paint();
+  }, () => say('Saved in this browser only'));
+})().catch(() => say('Saved in this browser only'));
+}
+</script></body></html>
